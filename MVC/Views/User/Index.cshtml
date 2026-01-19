@@ -1,0 +1,187 @@
+<div id="cgrid"></div>
+
+
+<div id="paywindow" style="display: none;">
+
+    <form action="" id=myform>
+
+          <label for="">Course Name</label><br />
+    <input id="Course_Name" name="Course_Name" readonly><br />
+
+     <label for="">Semester</label><br />
+    <input id="Semester" name="Semester" readonly><br />
+
+    <label for="">Basic Fees</label><br />
+    <input id="f1" readonly><br />
+
+     <label for="">Lab Fees</label><br />
+    <input id="f2" readonly><br />
+
+     <label for="">Exam Fees</label><br />
+    <input id="f3" readonly><br />
+
+     <label for="">Total Fees</label><br />
+    <input id="TotalFees" name="TotalFees" readonly><br />
+
+      <label for="">Discount</label><br />
+    <input id="Discount" name="Discount" readonly><br />
+
+       <label for="">Final Fees</label><br />
+    <input id="FinalFees" name="FinalFees" readonly><br />
+
+     <label for="">Payment Date</label><br />
+    <input id="PaymentDate"name="PaymentDate"><br /><br />
+
+    <button class="btn btn-success w-100">Pay</button>
+    </form>
+
+  
+
+
+</div>
+
+@section Scripts{
+
+    <script>
+
+        function loadcourse(){
+
+            $("#cgrid").kendoGrid({
+
+                dataSource:{
+                    transport:{
+                        read:{
+                            url:"/User/Courses",
+                            dataType:"json"
+                        }
+                    },
+                    pageSize:10,
+                },
+                pageable:true,
+                sortable:true,
+                columns:[
+                    {field:"courseId",title:"Index"},
+                    {field:"course_Name",title:"Course Name"},
+                    {field:"semester",title:"Semester"},
+                    {field:"baseFees",title:"Base Fees"},
+                    {field:"labFees",title:"Lab Fees"},
+                    {field:"examFees",title:"Exam Fees"},
+                    {
+                        title:"Action",
+                        width:"400px",
+                        template:`
+                        <button class='btn btn-success pay-btn' data-cid='#:courseId#' data-cnm='#:course_Name#' data-sem="#:semester#"
+                        data-bf='#:baseFees#' data-lf='#:labFees#' data-ef='#:examFees#'>Pay Fees</button>`
+                    }
+                ]
+
+            });
+        }
+
+        $(document).ready(function(){
+
+            $("#Course_Name").kendoTextBox();
+             $("#f1").kendoTextBox();
+              $("#Semester").kendoTextBox();
+               $("#f2").kendoTextBox();
+                $("#f3").kendoTextBox();
+                 $("#TotalFees").kendoTextBox();
+                  $("#PaymentDate").kendoDatePicker({
+                    min:new Date(),
+                    value:new Date()
+                  });
+                $("#Discount").kendoTextBox();
+                $("#FinalFees").kendoTextBox();
+            loadcourse();
+
+            var win=$("#paywindow").kendoWindow({
+
+                width:"400px",
+                title:"Payment Information",
+                modal:true,
+                visible:false,
+
+            }).data("kendoWindow");
+
+            $(document).on("click",".pay-btn",function(e){
+
+                e.preventDefault();
+
+
+                const cid=$(this).data("cid");
+                const bf=$(this).data("bf");
+                const lf=$(this).data("lf");
+                const ef=$(this).data("ef");
+                const sem=$(this).data("sem");
+                $("#f1").val(bf);
+                $("#f2").val(lf);
+                $("#f3").val(ef);
+
+                const cnm=$(this).data("cnm");
+
+                $("#Course_Name").val(cnm);
+                $("#Semester").val(sem);
+
+                const totalfess=bf+lf+ef;
+
+                $("#TotalFees").val(totalfess);
+
+                var dis;
+
+                var final_fees;
+
+                if(sem==4){
+                    dis=(totalfess*10)/100;
+                    final_fees=totalfess-dis;
+                }
+                else{
+                    dis=0;
+                    final_fees=totalfess;
+                }
+
+                
+
+                $("#Discount").val(dis);
+
+                $("#FinalFees").val(final_fees);
+
+                win.open().center();
+
+
+                $("#myform").submit(function(e){
+
+                    e.preventDefault();
+
+                    formData=new FormData(this);
+                    formData.append("CourseId",cid);
+
+
+                    $.ajax({
+
+                        url:"/User/Addpay",
+                        type:"POST",
+                        data:formData,
+                        processData:false,
+                        contentType:false,
+                        success:function(res){
+                            if(res.success){
+
+                                kendo.alert("Payment Done Successfully");
+                                win.close();
+                                loadcourse();
+                            }
+                            else{
+                                kendo.alert(res.message);
+                            }
+                        },
+                        error:function(res){
+                            kendo.alert(res.message);
+                        }
+                    })
+
+                });
+
+            });
+        });
+    </script>
+}

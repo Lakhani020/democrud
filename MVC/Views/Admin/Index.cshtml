@@ -1,0 +1,261 @@
+<button class="btn btn-primary mt-5 mb-5" id="btnAdd">Add New Course</button>
+
+<div id="cgrid"></div>
+
+<div id="coursewindow" style="display: none;">
+
+    <form action="" id="myform">
+
+        <label for="">Course Name</label><br /><br />
+        <input id="Course_Name" name="Course_Name">
+        <span class="text-danger field-error" data-valmsg-for="Course_Name"></span><br>
+
+
+        <label for="">Semester</label><br /><br />
+        <input id="Semester" name="Semester">
+        <span class="text-danger field-error" data-valmsg-for="Semester"></span><br>
+
+        <label for="">BaseFees</label><br /><br />
+        <input id="BaseFees" name="BaseFees">
+        <span class="text-danger field-error" data-valmsg-for="BaseFees"></span><br>
+
+        <label for="">LabFees</label><br /><br />
+        <input id="LabFees" name="LabFees">
+        <span class="text-danger field-error" data-valmsg-for="LabFees"></span><br>
+
+        <label for="">ExamFees</label><br /><br />
+        <input id="ExamFees" name="ExamFees">
+        <span class="text-danger field-error" data-valmsg-for="ExamFees"></span><br><br>
+
+        <button class="btn btn-success w-100">Save</button>
+
+
+    </form>
+
+
+</div>
+
+<div id="profitWindow" style="display:none;">
+    <p><b>Course:</b> <span id="cname"></span></p>
+    <p><b>Students Paid:</b> <span id="stud"></span></p>
+    <p><b>Total Profit:</b> ₹<span id="profit"></span></p>
+</div>
+
+
+@section Scripts {
+
+    <script>
+        let editingId = null;
+        function loadcourse() {
+
+            $("#cgrid").kendoGrid({
+
+                dataSource: {
+                    transport: {
+                        read: {
+                            url: "/Admin/AllCourse",
+                            dataType: "json"
+                        }
+                    },
+                    pageSize: 10,
+                },
+                pageable: true,
+                sortable: true,
+                columns: [
+                    { field: "courseId", title: "Index" },
+                    { field: "course_Name", title: "Course Name" },
+                    { field: "semester", title: "Semester" },
+                    { field: "baseFees", title: "Base Fees" },
+                    { field: "labFees", title: "Lab Fees" },
+                    { field: "examFees", title: "Exam Fees" },
+                    {
+                        title: "Action",
+                        width: "400px",
+                        template: `<button class='btn btn-danger del-btn' data-cid='#:courseId#'>Delete</button>
+                                <button class='btn btn-success edit-btn' data-cid='#:courseId#' data-cnm='#:course_Name#' data-sem="#:semester#"
+                                data-bf='#:baseFees#' data-lf='#:labFees#' data-ef='#:examFees#'>Update</button>
+                             <button class= "btn btn-primary profit-btn"
+                   data-cid="#:courseId#"
+                   data-cname="#:course_Name#">
+                        View Profit</button> `
+
+                    }
+                ]
+
+            });
+        }
+
+        $(document).ready(function () {
+
+            loadcourse();
+
+            $("#Course_Name").kendoTextBox();
+            $("#Semester").kendoComboBox({
+                dataTextField: "text",
+                dataValueField: "value",
+                dataSource: [
+                    { text: 1, value: 1 },
+                    { text: 2, value: 2 },
+                    { text: 3, value: 3 },
+                    { text: 4, value: 4 }
+                ]
+            });
+            $("#BaseFees").kendoTextBox();
+
+            $("#LabFees").kendoTextBox();
+
+            $("#ExamFees").kendoTextBox();
+
+            var win = $("#coursewindow").kendoWindow({
+                width: "400px",
+                title: "Add New Course",
+                modal: true,
+                visible: false
+            }).data("kendoWindow");
+
+            var win1 = $("#profitWindow").kendoWindow({
+                width: "350px",
+                title: "Course Profit",
+                modal: true,
+                visible: false
+            }).data("kendoWindow");
+
+            $(document).on("click", ".profit-btn", function () {
+
+                var cid = $(this).data("cid");
+                var cname = $(this).data("cname");
+
+
+
+                $.ajax({
+
+                    url: "/Admin/CourseProfit",
+                    type: "GET",
+                    data: {courseId:cid},
+                    success: function (res) {
+
+                        if (res.success) {
+                            $("#cname").text(cname);
+                            $("#stud").text(res.totalStudents);
+                            $("#profit").text(res.totalProfit);
+
+                            win1.open().center();
+                        }
+                        else{
+                            kendo.alert(res.message);
+                        }
+
+                    },
+                    error:function(res){
+                        kendo.alert(res.message);
+                    }
+
+
+                });
+
+
+
+            });
+
+            $("#btnAdd").click(function () {
+                $("#myform")[0].reset();
+                win.open().center();
+            });
+
+            $("#myform").submit(function (e) {
+
+                e.preventDefault();
+
+                formData = new FormData(this);
+
+                let url = editingId ? "/Admin/UpdateCourse" : "/Admin/AddCourse";
+
+                if (editingId) formData.append("courseId", editingId);
+
+                $.ajax({
+                    url: url,
+                    type: "POST",
+                    data: formData,
+                    contentType: false,
+                    processData: false,
+                    success: function (res) {
+
+                        if (res.success) {
+                            kendo.alert("Operation perform Success");
+                            win.close();
+                            loadcourse();
+                        }
+                        else {
+                            kendo.alert(res.message);
+                        }
+
+                    },
+                    error: function (res) {
+                        kendo.alert(res.message);
+                    }
+
+                });
+
+
+            });
+
+            $(document).on("click", ".del-btn", function (e) {
+                e.preventDefault();
+
+                const cid = $(this).data("cid");
+                console.log(cid);
+
+                formData = new FormData();
+                formData.append("cid", cid);
+
+
+                $.ajax({
+
+                    url: "/Admin/DeleteCourse",
+                    type: "POST",
+                    data: formData,
+                    contentType: false,
+                    processData: false,
+                    success: function (res) {
+
+                        if (res.success) {
+                            kendo.alert("Delete Success");
+                            loadcourse();
+                        }
+                        else {
+                            kendo.alert(res.message);
+                        }
+                    },
+                    error: function (res) {
+                        kendo.alert(res.message);
+                    }
+
+                });
+
+
+            });
+
+            $(document).on("click", ".edit-btn", function () {
+
+                const cid = $(this).data("cid");
+                editingId = $(this).data("cid");
+                const cnm = $(this).data("cnm");
+                console.log(cnm);
+                const sem = $(this).data("sem");
+                const bf = $(this).data("bf");
+                const lf = $(this).data("lf");
+                const ef = $(this).data("ef");
+
+
+                $("input[name='Course_Name']").val(cnm);
+                $("#Semester").data("kendoComboBox").value(sem);
+                $("input[name='BaseFees']").val(bf);
+                $("input[name='LabFees']").val(lf);
+                $("input[name='ExamFees']").val(ef);
+
+                win.open().center();
+
+            });
+        })
+    </script>
+}
